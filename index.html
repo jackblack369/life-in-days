@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Your Life in Days</title>
+  <meta name="description" content="Visualize your entire life in days. Mark important moments and see your life at a glance.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="styles.css">
+
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1 class="title">Your Life in <span class="highlight">Days</span></h1>
+      <p class="subtitle">Each tiny square represents one day of your life</p>
+    </header>
+
+    <form class="dob-form" id="dobForm">
+      <div class="form-group">
+        <label for="birthdate">Date of Birth:</label>
+        <input type="date" id="birthdate" required>
+      </div>
+      <div class="form-group">
+        <label for="lifeExpectancy">Life Expectancy (years):</label>
+        <input type="number" id="lifeExpectancy" value="90" min="1" max="120" required>
+      </div>
+      <button type="submit" class="btn">Generate My Life</button>
+      <div class="db-controls">
+        <button type="button" class="btn btn-secondary" id="exportBtn" title="Export database">
+          <span class="btn-icon">📤</span> Export
+        </button>
+        <button type="button" class="btn btn-secondary" id="importBtn" title="Import database">
+          <span class="btn-icon">📥</span> Import
+        </button>
+        <input type="file" id="importFile" accept=".sqlite,.db" style="display: none;">
+      </div>
+    </form>
+    <div class="db-status" id="dbStatus"></div>
+
+    <div class="stats" id="stats" style="display: none;">
+      <div class="stat-item">
+        <span class="stat-number" id="daysLived">0</span>
+        <span class="stat-label">Days Lived</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number" id="daysRemaining">0</span>
+        <span class="stat-label">Days Remaining</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number" id="percentLived">0%</span>
+        <span class="stat-label">Life Progress</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number" id="markedDays">0</span>
+        <span class="stat-label">Marked Days</span>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item">
+        <span class="legend-box past"></span> Days Lived
+      </div>
+      <div class="legend-item">
+        <span class="legend-box today"></span> Today
+      </div>
+      <div class="legend-item">
+        <span class="legend-box future"></span> Future Days
+      </div>
+      <div class="legend-item">
+        <span class="legend-box marked"></span> Marked Days
+      </div>
+    </div>
+
+    <!-- Zoom & Navigation Controls -->
+    <div class="controls" id="controls" style="display: none;">
+      <div class="control-group">
+        <label>Zoom:</label>
+        <button class="control-btn" id="zoomOut" title="Zoom Out">−</button>
+        <input type="range" id="zoomSlider" min="1" max="10" value="3" step="1">
+        <button class="control-btn" id="zoomIn" title="Zoom In">+</button>
+        <span class="zoom-level" id="zoomLevel">3x</span>
+      </div>
+      <div class="control-group">
+        <label>Go to:</label>
+        <input type="date" id="gotoDate" class="goto-input">
+        <button class="btn btn-small" id="gotoBtn">Go</button>
+        <button class="btn btn-small btn-today" id="gotoToday">Today</button>
+      </div>
+      <div class="control-group">
+        <label>Jump to age:</label>
+        <input type="number" id="gotoAge" class="goto-input age-input" min="0" max="120" placeholder="25">
+        <button class="btn btn-small" id="gotoAgeBtn">Go</button>
+      </div>
+    </div>
+
+    <div class="chart-container" id="chartContainer" style="display: none;">
+      <div class="y-axis-labels" id="yAxisLabels"></div>
+      <div class="chart" id="chart"></div>
+    </div>
+
+    <!-- Modal for marking days -->
+    <div class="modal" id="modal">
+      <div class="modal-content">
+        <span class="modal-close" id="modalClose">&times;</span>
+        <h2 id="modalTitle">Day Details</h2>
+        <p id="modalDate" class="modal-date"></p>
+        <div class="form-group">
+          <label for="dayNote">Note for this day:</label>
+          <textarea id="dayNote" rows="3" placeholder="What makes this day special?"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="dayColor">Color:</label>
+          <div class="color-picker">
+            <button type="button" class="color-btn" data-color="#ff6b6b" style="background: #ff6b6b;"></button>
+            <button type="button" class="color-btn" data-color="#4ecdc4" style="background: #4ecdc4;"></button>
+            <button type="button" class="color-btn" data-color="#ffe66d" style="background: #ffe66d;"></button>
+            <button type="button" class="color-btn" data-color="#95e1d3" style="background: #95e1d3;"></button>
+            <button type="button" class="color-btn" data-color="#dda0dd" style="background: #dda0dd;"></button>
+            <button type="button" class="color-btn" data-color="#f38181" style="background: #f38181;"></button>
+            <button type="button" class="color-btn" data-color="#aa96da" style="background: #aa96da;"></button>
+            <button type="button" class="color-btn" data-color="#fcbad3" style="background: #fcbad3;"></button>
+          </div>
+        </div>
+        <div class="modal-buttons">
+          <button type="button" class="btn btn-save" id="saveNote">Save</button>
+          <button type="button" class="btn btn-delete" id="deleteNote">Remove Mark</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tooltip -->
+    <div class="tooltip" id="tooltip"></div>
+
+    <footer class="credits">
+      <p>Inspired by <a href="https://waitbutwhy.com/2014/05/life-weeks.html" target="_blank">Your Life in Weeks</a> by Tim Urban</p>
+      <p>Each row represents one year (365 days)</p>
+      <p class="db-info">💾 Data stored in local SQLite database</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
